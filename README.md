@@ -1,7 +1,7 @@
 # mesher templates
 
 Starting points for [mesher](https://mesher.sh), written in Rust with the
-SDKs from [agentrq/mesher-sdks](https://github.com/agentrq/mesher-sdks),
+SDKs from [meshersh/mesher-sdks](https://github.com/meshersh/mesher-sdks),
 on crates.io as [`mesher-sdk`](https://crates.io/crates/mesher-sdk) and
 [`mesher-hook-sdk`](https://crates.io/crates/mesher-hook-sdk):
 
@@ -23,7 +23,7 @@ never released or listed in the catalog.
 1. **Use this template** (the green button on GitHub), or:
 
    ```sh
-   gh repo create my-org/my-crm --public --template agentrq/mesher-templates --clone
+   gh repo create my-org/my-crm --public --template meshersh/mesher-templates --clone
    cd my-crm
    ```
 
@@ -41,7 +41,7 @@ never released or listed in the catalog.
    (16 to 1024 px a side, metadata stripped) or a plain SVG, at most 64 KiB.
    mesher does not fetch a component's `https:` icons. The public catalog
    lists only connectors that have `instructions`. File it: set `group` and `category`, one slug each from
-   the [table](https://github.com/agentrq/mesher/blob/main/docs/manifest.md#groups-and-categories)
+   the [table](https://github.com/meshersh/mesher/blob/main/docs/manifest.md#groups-and-categories)
    (such as `sales-marketing` and `crm`), in `manifest.json` and in the
    root `mesher-manifest.json`, the index the catalog reads. A repository
    without that index is not listed.
@@ -50,9 +50,9 @@ never released or listed in the catalog.
    `src/lib.rs`. To start from an example that fits better, copy its
    `manifest.json` and `src/lib.rs` over the root ones. Every field is
    described in the
-   [manifest reference](https://github.com/agentrq/mesher/blob/main/docs/manifest.md),
+   [manifest reference](https://github.com/meshersh/mesher/blob/main/docs/manifest.md),
    and the
-   [authoring guide](https://github.com/agentrq/mesher/blob/main/docs/authoring.md)
+   [authoring guide](https://github.com/meshersh/mesher/blob/main/docs/authoring.md)
    walks through a whole connector.
 
 4. **Check it.** You need Rust 1.100 or newer. rustup installs the pinned
@@ -115,7 +115,7 @@ It has no network, files or environment, 32 MiB of memory and 250 ms:
 
 `src/lib.rs` holds both as functions, tested on the host; `src/main.rs` is
 the one line that runs them. The format is described in
-[docs/HOOKS.md](https://github.com/agentrq/mesher/blob/main/docs/HOOKS.md).
+[docs/HOOKS.md](https://github.com/meshersh/mesher/blob/main/docs/HOOKS.md).
 
 1. **Name it.** The name is a lowercase letter, then up to 63 lowercase
    letters, digits or `-`; the manifest takes the package's:
@@ -149,9 +149,9 @@ the one line that runs them. The format is described in
    ```
 
 For real hooks (GitHub, Jira and Sentry), see
-[agentrq/mesher-hooks](https://github.com/agentrq/mesher-hooks); the
+[meshersh/mesher-hooks](https://github.com/meshersh/mesher-hooks); the
 `generic` hook mesher has built in is in
-[agentrq/mesher-sdks](https://github.com/agentrq/mesher-sdks/tree/main/hooks/generic).
+[meshersh/mesher-sdks](https://github.com/meshersh/mesher-sdks/tree/main/hooks/generic).
 
 ## Examples
 
@@ -195,15 +195,15 @@ optionally adds `bundles` that install several connectors together. Release
 each connector on its own under its `<name>-v<version>` tag, with one
 `<name>.wasm`. For a real repository with several connectors, a bundle and
 remote MCP servers, see
-[agentrq/mesher-connectors](https://github.com/agentrq/mesher-connectors).
+[meshersh/mesher-connectors](https://github.com/meshersh/mesher-connectors).
 
 ## With Claude Code
 
-The [mesher plugin](https://github.com/agentrq/mesher/tree/main/plugins/claude)
+The [mesher plugin](https://github.com/meshersh/mesher/tree/main/plugins/claude)
 has skills that build, check and publish connectors:
 
 ```sh
-/plugin marketplace add agentrq/mesher
+/plugin marketplace add meshersh/mesher
 /plugin install agentrq-mesher@agentrq
 ```
 
