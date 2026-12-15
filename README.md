@@ -99,9 +99,11 @@ You can drop `examples/` and `hook/` once you don't need them:
 [`hook/`](hook) is a hook, `my-hook`, for a deploy service's webhook: it
 checks the `X-Signature-256` HMAC of the body against the registration's
 webhook secret, and writes `deploy.succeeded` or `deploy.failed` for the
-environments the registration watches, with a key against duplicates, a
-one-line subject and answers an agent would ask for. Replace the request it
-reads and the events it writes with your service's.
+environments the registration watches, with a key against duplicates and a
+one-line subject. Each event's payload is the request's body as the service
+sent it, for the tools and workflows the host's routes call to read and
+decide on. Replace the request it reads and the events it writes with your
+service's.
 
 A hook is a `wasm32-wasip1` command a host runs for each request, built on
 [`mesher-hook-sdk`](https://docs.rs/mesher-hook-sdk).
