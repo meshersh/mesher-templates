@@ -9,9 +9,7 @@ publish = false
 crate-type = ["cdylib", "rlib"] # cdylib for the component, rlib for host tests
 
 [dependencies]
-# 0.7.0, at the commit that makes it, until crates.io has it: then
-# mesher-sdk = "0.7" and mesher-manifest = { version = "0.7", ... } below.
-mesher-sdk = { git = "https://github.com/meshersh/mesher-sdks", rev = "aee845c68485b0037fb09b4cbb4076d99326241e" }
+mesher-sdk = "0.7"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
@@ -20,7 +18,7 @@ serde_json = "1"
 # (mesher_manifest::package), and its settings example and inputs with a
 # JSON Schema 2020-12 validator, as mesher does.
 jsonschema = { version = "0.66", default-features = false }
-mesher-manifest = { git = "https://github.com/meshersh/mesher-sdks", rev = "aee845c68485b0037fb09b4cbb4076d99326241e", features = ["package"] }
+mesher-manifest = { version = "0.7", features = ["package"] }
 
 [profile.release]
 opt-level = "s"
