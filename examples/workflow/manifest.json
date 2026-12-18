@@ -8,7 +8,7 @@
   "title": "Workflow starter",
   "version": "0.1.0",
   "icons": [{ "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNiIgZmlsbD0iIzRmNDZlNSIvPjxwYXRoIGQ9Ik05IDV2NE0xNSA1djRNNyA5aDEwdjNhNSA1IDAgMCAxLTEwIDB6TTEyIDE3djMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=", "mimeType": "image/svg+xml", "sizes": ["any"] }],
-  "description": "A starting point for a workflow: it asks the time connector what time it is, greets with the answer, and falls back to a plain message if that fails.",
+  "description": "A starting point for a workflow: it asks the time connector what time it is, greets with the answer in the words its settings choose, and falls back to a plain message if that fails.",
   "workflow": {
     "start": "fetch",
     "input": {
@@ -16,16 +16,42 @@
       "properties": {
         "timeZone": {
           "type": "string",
-          "description": "The IANA time zone to ask for; UTC if none is given"
+          "description": "The IANA time zone to ask for; the settings' timeZone if none is given"
         }
       },
       "additionalProperties": false
     },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "timeZone": {
+          "type": "string",
+          "description": "The IANA time zone to ask for when a run's input names none",
+          "default": "UTC"
+        },
+        "greeting": {
+          "type": "object",
+          "description": "How the greeting reads",
+          "properties": {
+            "word": {
+              "type": "string",
+              "description": "The word to greet with",
+              "minLength": 1,
+              "maxLength": 64,
+              "default": "Hello"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "uses": ["time"],
     "steps": [
       {
         "name": "fetch",
         "title": "Ask for the time",
-        "description": "Calls time.now for the time zone of the run's input",
+        "description": "Calls time.now for the time zone of the run's input, or of the settings",
         "ok": ["greet"],
         "err": ["fallback"],
         "retries": 1

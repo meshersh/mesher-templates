@@ -160,7 +160,7 @@ For real hooks (GitHub, Jira and Sentry), see
 | [root](manifest.json) | No network | Tools, a resource and a prompt; `instructions` and an icon for the catalog |
 | [api-key](examples/api-key) | REST API with a key | `auth` with a `header` scheme; the host adds the key to every request to the allowlisted origin |
 | [oauth2](examples/oauth2) | REST API with OAuth 2.0 | Sign-in with the authorization code grant (shaped like Gmail); the host stores and refreshes tokens |
-| [workflow](examples/workflow) | Workflow | Steps that call other connectors' tools (the host makes the calls), with a retry and a fallback; no network of its own |
+| [workflow](examples/workflow) | Workflow | Steps that call other connectors' tools (the host makes the calls), with a retry and a fallback; no network of its own. `workflow.settings` read with `settings_as` and `setting_at`, and a `workflow.json` package with an example input |
 | [files](examples/files) | Files on the host | `permissions.fs`: a directory of its own, mounted as `/data`, used through `std::fs` |
 | [machine-tools](examples/machine-tools) | Machine tools | `permissions.commands`: `ffmpeg` as a command line and the `obscura` browser as an MCP server, through `mesher_sdk::machine` |
 | [skills](examples/skills) | Agent Skills | `"skills": true` and `mesher_sdk::skills!`: a `SKILL.md` and its references served with the tools |
@@ -182,6 +182,33 @@ which mesher checks when it installs the server), and optionally `name`,
 `mesher-remote-connector` topic. It shows on
 Discover › **Remote MCP**. Anyone can also skip the catalog:
 `mesher install https://mcp.agentrq.com/mcp`.
+
+### A workflow
+
+[`examples/workflow`](examples/workflow) is a workflow component: step
+functions plus a `workflow` block in `manifest.json`. Its parts:
+
+- **Settings:** `workflow.settings` is the JSON Schema of an object that
+  mesher keeps per profile and gives every run as `run.settings`, with
+  defaults applied, whatever started the run. Read it with
+  `step.settings_as::<T>()` or `step.setting_at::<T>("/timeZone")`. Both fail
+  with the JSON pointer of what is missing or doesn't fit. The schema holds no
+  secrets: mesher refuses `writeOnly`, `format: "password"` and property
+  names with `token`, `secret`, `password` or `apiKey` in them. Credentials
+  belong to connectors.
+- **Package:** [`workflow.json`](examples/workflow/workflow.json) sits next
+  to the manifest and tells an import what to set up: the connectors to
+  install (`time` is built in, so it lists none), the hooks and schedules
+  that start the workflow, a `settingsExample`, and example inputs in
+  [`examples/`](examples/workflow/examples). It needs a
+  [`README.md`](examples/workflow/README.md) and an
+  [`icon.svg`](examples/workflow/icon.svg). Its tests run
+  `mesher_manifest::package::validate_package` (the `package` feature), the
+  same rules mesher's import uses. They also run every example input and
+  schedule input through the steps.
+
+For published workflows that call AI connectors and AgentRQ, see
+[meshersh/mesher-workflows](https://github.com/meshersh/mesher-workflows).
 
 ### Several connectors in one repository
 

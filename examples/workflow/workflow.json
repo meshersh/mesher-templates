@@ -1,0 +1,25 @@
+{
+  "$schema": "https://mesher.sh/schemas/mesher-workflow/v1.json",
+  "manifestVersion": 1,
+  "name": "example-workflow",
+  "manifest": "manifest.json",
+  "title": "Workflow starter",
+  "summary": "Asks the time connector what time it is and greets with the answer, in the words and time zone its settings choose.",
+  "readme": "README.md",
+  "icon": "icon.svg",
+  "group": "productivity",
+  "category": "automation",
+  "connectors": [],
+  "triggers": [],
+  "schedules": [
+    {
+      "title": "Every weekday at 9:00",
+      "schedule": "0 9 * * 1-5",
+      "timeZone": "Europe/Berlin",
+      "input": { "timeZone": "Europe/Berlin" },
+      "optional": true
+    }
+  ],
+  "settingsExample": { "timeZone": "Europe/Istanbul", "greeting": { "word": "Merhaba" } },
+  "examples": [{ "title": "The time in Tokyo", "input": "examples/tokyo.json" }]
+}
