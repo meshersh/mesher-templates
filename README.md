@@ -68,7 +68,9 @@ never released or listed in the catalog.
    CI runs the same script on every push and pull request.
    `scripts/ci.sh licenses` (with `cargo-deny` installed) checks that every
    dependency has a licence [`deny.toml`](deny.toml) allows; the *Licence
-   review* workflow runs it too.
+   review* workflow runs it too. `scripts/ci.sh catalog` checks every
+   manifest against the catalog's own rules, `icons` and `instructions`
+   included (see [A workflow](#a-workflow)).
 
 5. **Publish it.** Add the catalog topic once, since "Use this template"
    doesn't copy topics:
@@ -206,6 +208,17 @@ functions plus a `workflow` block in `manifest.json`. Its parts:
   `mesher_manifest::package::validate_package` (the `package` feature), the
   same rules mesher's import uses. They also run every example input and
   schedule input through the steps.
+- **Catalog:** the workflows catalog lists a workflow only when its
+  `manifest.json` has both an `icons` entry with a `data:` PNG or SVG and
+  `instructions`: a short note for the model that calls it, saying how to
+  start it and how to read its result (here: call `startRun` with
+  `{"timeZone": "Asia/Tokyo"}`; `getRun` reads its progress and the
+  finished run's `greeting`). mesher imports a workflow without them, but the catalog leaves
+  it out. `scripts/ci.sh catalog` runs the catalog builders themselves on
+  every manifest and workflow package here (it needs node 22 and a
+  [mesher-connectors](https://github.com/meshersh/mesher-connectors)
+  checkout, `MESHER_CONNECTORS_DIR` or `../mesher-connectors`); CI runs it
+  on every push and pull request.
 
 For published workflows that call AI connectors and AgentRQ, see
 [meshersh/mesher-workflows](https://github.com/meshersh/mesher-workflows).

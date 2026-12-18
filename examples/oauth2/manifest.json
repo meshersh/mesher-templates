@@ -9,6 +9,7 @@
   "version": "0.1.0",
   "icons": [{ "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNiIgZmlsbD0iIzRmNDZlNSIvPjxwYXRoIGQ9Ik05IDV2NE0xNSA1djRNNyA5aDEwdjNhNSA1IDAgMCAxLTEwIDB6TTEyIDE3djMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=", "mimeType": "image/svg+xml", "sizes": ["any"] }],
   "description": "A starting point for a REST API with an OAuth 2.0 sign-in, shaped like Gmail: read threads and draft messages.",
+  "instructions": "Call listThreads (with an optional Gmail search query) to find threads, then getThread with a thread id to read its messages. createDraft only saves a draft; nothing is sent. The host handles the sign-in.",
   "websiteUrl": "https://developers.google.com/gmail/api",
   "tools": [
     {

@@ -393,6 +393,23 @@ mod tests {
             );
         }
 
+        /// The catalog's own bar, beyond what an import needs: a data: icon
+        /// and instructions for the model (scripts/check-catalog.mjs runs
+        /// the catalog builder itself).
+        #[test]
+        fn the_manifest_has_what_the_catalog_lists_by() {
+            let manifest: Value = serde_json::from_str(MANIFEST).unwrap();
+            let icon = manifest["icons"][0]["src"].as_str().unwrap();
+            assert!(
+                icon.starts_with("data:image/svg+xml;base64,")
+                    || icon.starts_with("data:image/png;base64,"),
+                "{icon}"
+            );
+            let instructions = manifest["instructions"].as_str().unwrap();
+            assert!(instructions.contains("startRun"), "{instructions}");
+            assert!(instructions.contains("getRun"), "{instructions}");
+        }
+
         #[test]
         fn the_package_is_valid() {
             let found = violations(&json_file("workflow.json"));

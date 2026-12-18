@@ -9,6 +9,7 @@
   "version": "0.1.0",
   "icons": [{ "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNiIgZmlsbD0iIzRmNDZlNSIvPjxwYXRoIGQ9Ik05IDV2NE0xNSA1djRNNyA5aDEwdjNhNSA1IDAgMCAxLTEwIDB6TTEyIDE3djMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=", "mimeType": "image/svg+xml", "sizes": ["any"] }],
   "description": "A starting point for a REST API with a key the host injects as a header.",
+  "instructions": "Call listItems for the newest items, getItem with an id for one item, and createItem with a title (and optional notes) to add one. The host sends the API key; never ask the user for it.",
   "tools": [
     {
       "name": "listItems",

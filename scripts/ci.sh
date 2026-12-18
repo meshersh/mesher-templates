@@ -2,7 +2,8 @@
 # Runs the checks CI runs, for the connector at the root, every crate under
 # examples/ and the hook under hook/:
 #
-#   scripts/ci.sh [fmt|clippy|test|build|licenses]...   (no job: all but licenses)
+#   scripts/ci.sh [fmt|clippy|test|build|licenses|catalog]...
+#                                       (no job: all but licenses and catalog)
 #
 # fmt: cargo fmt --check. clippy: on the host and on the crate's wasm target,
 # warnings are errors. test: cargo test on the host. build: the release build
@@ -12,6 +13,10 @@
 # wasm32-wasip1 command. Every crate shares one target directory.
 # licenses: every dependency has a licence deny.toml allows (cargo deny
 # check licenses; needs cargo install --locked cargo-deny).
+# catalog: every manifest and workflow package passes the mesher-connectors
+# catalog builders (scripts/check-catalog.mjs), then that script's tests
+# (test/). Needs node 22 and a mesher-connectors checkout,
+# MESHER_CONNECTORS_DIR or ../mesher-connectors.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -49,7 +54,11 @@ job() {
     test) each test --locked ;;
     build) each build --locked --release --target '{target}' ;;
     licenses) each deny --locked check licenses ;;
-    *) echo "unknown job $1: use fmt, clippy, test, build or licenses" >&2; exit 2 ;;
+    catalog)
+      node scripts/check-catalog.mjs
+      node --test test/*.test.mjs
+      ;;
+    *) echo "unknown job $1: use fmt, clippy, test, build, licenses or catalog" >&2; exit 2 ;;
   esac
 }
 
