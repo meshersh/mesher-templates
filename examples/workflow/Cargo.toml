@@ -9,9 +9,16 @@ publish = false
 crate-type = ["cdylib", "rlib"] # cdylib for the component, rlib for host tests
 
 [dependencies]
-mesher-sdk = "0.6"
+mesher-sdk = "0.7"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[dev-dependencies]
+# The tests check workflow.json with the rules mesher's import uses
+# (mesher_manifest::package), and its settings example and inputs with a
+# JSON Schema 2020-12 validator, as mesher does.
+jsonschema = { version = "0.66", default-features = false }
+mesher-manifest = { version = "0.7", features = ["package"] }
 
 [profile.release]
 opt-level = "s"
