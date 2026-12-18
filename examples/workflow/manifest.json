@@ -9,6 +9,7 @@
   "version": "0.1.0",
   "icons": [{ "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNiIgZmlsbD0iIzRmNDZlNSIvPjxwYXRoIGQ9Ik05IDV2NE0xNSA1djRNNyA5aDEwdjNhNSA1IDAgMCAxLTEwIDB6TTEyIDE3djMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=", "mimeType": "image/svg+xml", "sizes": ["any"] }],
   "description": "A starting point for a workflow: it asks the time connector what time it is, greets with the answer in the words its settings choose, and falls back to a plain message if that fails.",
+  "instructions": "Call startRun with {\"timeZone\": \"Asia/Tokyo\"}, or {} for the time zone in its settings. getRun reads its progress; the finished run gives greeting, with the time in it, or a plain greeting and a note saying why the time could not be had.",
   "workflow": {
     "start": "fetch",
     "input": {
