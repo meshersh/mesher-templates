@@ -56,8 +56,8 @@ fn a_deploy_becomes_its_event() {
     assert_eq!(event.name, "deploy.failed");
     assert_eq!(event.dedup_key, "d-42");
     assert_eq!(event.subject, "api failed to deploy to production");
-    assert_eq!(event.payload["service"], "api");
-    assert_eq!(event.faq[1].a, "https://deploys.example.com/d-42");
+    // The payload is the body as the service sent it.
+    assert_eq!(event.payload, deploy("failed"));
 
     let output = handle(&request(&deploy("succeeded"), &["staging", "production"]));
     assert_eq!(output.events[0].name, "deploy.succeeded");
@@ -94,4 +94,15 @@ fn a_wrong_signature_or_body_is_refused() {
         handle(&request(&json!({ "id": 1 }), &[])),
         Output::reject("the body is not a deploy")
     );
+    // Signed, but not JSON.
+    let mut input = request(&json!(null), &[]);
+    input.request.body = b"not json".to_vec();
+    input.request.headers.insert(
+        SIGNATURE.to_owned(),
+        vec![format!(
+            "sha256={}",
+            hmac_sha256_hex(SECRET.as_bytes(), b"not json")
+        )],
+    );
+    assert_eq!(handle(&input), Output::reject("the body is not a deploy"));
 }

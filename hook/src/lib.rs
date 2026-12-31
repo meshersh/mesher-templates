@@ -1,7 +1,9 @@
 //! A starting point for a hook: it takes a deploy service's webhook,
 //! checks its signature, and writes `deploy.succeeded` or `deploy.failed`
-//! for the environments a registration watches. Rename it, then replace
-//! the request it reads and the events it writes with your service's.
+//! for the environments a registration watches. Each event's payload is the
+//! request's body as the service sent it: the tools and workflows a host's
+//! routes call read it and decide what to do. Rename it, then replace the
+//! request it reads and the events it writes with your service's.
 //!
 //! A host (mesher.sh or AgentRQ) runs the hook for each request to the
 //! registration's URL. It has no network, files or environment, 32 MiB of
@@ -11,7 +13,7 @@ use mesher_hook_sdk::{
     EventOut, HandleInput, Input, InputType, Manifest, Output, svg_icon, valid_hmac_sha256,
 };
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::Value;
 
 /// The header the service signs a request with: `sha256=<hex HMAC-SHA256
 /// of the body under the webhook secret>`, as GitHub does.
@@ -42,15 +44,15 @@ pub fn manifest() -> Manifest {
         .event("deploy.failed", "A deploy failed")
 }
 
-/// A deploy service's request body.
+/// The fields of a deploy service's request body the hook reads: only
+/// what it checks, filters on or names the event by. The payload is the
+/// whole body.
 #[derive(Debug, Deserialize)]
 struct Deploy {
     id: String,
     status: String,
     service: String,
     environment: String,
-    #[serde(default)]
-    url: String,
 }
 
 /// What becomes of one request: refused when its signature is wrong,
@@ -66,7 +68,10 @@ pub fn handle(input: &HandleInput) -> Output {
     if !signed {
         return Output::reject("X-Signature-256 does not match the webhook secret");
     }
-    let Ok(deploy) = serde_json::from_slice::<Deploy>(&request.body) else {
+    let Ok(body) = serde_json::from_slice::<Value>(&request.body) else {
+        return Output::reject("the body is not a deploy");
+    };
+    let Ok(deploy) = Deploy::deserialize(&body) else {
         return Output::reject("the body is not a deploy");
     };
     let environments = input.input_strs("environments");
@@ -78,25 +83,15 @@ pub fn handle(input: &HandleInput) -> Output {
         "failed" => ("deploy.failed", "failed to deploy"),
         other => return Output::ignore(format!("a deploy that is {other}")),
     };
-    let event = EventOut::new(
-        name,
-        json!({
-            "id": deploy.id,
-            "service": deploy.service,
-            "environment": deploy.environment,
-            "url": deploy.url,
-        }),
-    )
-    // The same deploy sent twice fires once.
-    .dedup_key(&deploy.id)
-    // One line that names it, such as a task's title.
-    .subject(&format!(
-        "{} {verb} to {}",
-        deploy.service, deploy.environment
-    ))
-    // Questions an agent would ask, answered up front.
-    .faq("Which service?", &deploy.service)
-    .faq("Where are the logs?", &deploy.url);
+    // The body as the service sent it.
+    let event = EventOut::new(name, body)
+        // The same deploy sent twice fires once.
+        .dedup_key(&deploy.id)
+        // One line that names it, such as a task's title.
+        .subject(&format!(
+            "{} {verb} to {}",
+            deploy.service, deploy.environment
+        ));
     Output::accept(vec![event])
 }
 
