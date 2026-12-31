@@ -3,15 +3,15 @@
 Starting points for [mesher](https://mesher.sh), written in Rust with the
 SDKs from [meshersh/mesher-sdks](https://github.com/meshersh/mesher-sdks),
 on crates.io as [`mesher-sdk`](https://crates.io/crates/mesher-sdk) and
-[`mesher-hook-sdk`](https://crates.io/crates/mesher-hook-sdk):
+[`mesher-intake-sdk`](https://crates.io/crates/mesher-intake-sdk):
 
 - **A connector** (the repository root): a WebAssembly component that
   mesher serves as an MCP server and a CLI. Once it is pushed and tagged,
   anyone can install it from mesher's **Discover** tab.
-- **A hook** ([`hook/`](hook)): a WebAssembly command that turns a webhook
+- **An intake** ([`intake/`](intake)): a WebAssembly command that turns a webhook
   from an outside service into events, which a route sends to a tool. The
   same `.wasm` runs on mesher and [AgentRQ](https://agentrq.com). See
-  [A hook](#a-hook).
+  [An intake](#an-intake).
 
 The repository root holds one connector, `my-connector`: one tool, one
 resource and one prompt, with no network. `examples/` has one example for
@@ -59,7 +59,7 @@ never released or listed in the catalog.
    toolchain and the `wasm32-wasip2` target from `rust-toolchain.toml`.
 
    ```sh
-   scripts/ci.sh                      # fmt, clippy, tests, wasm build, for every crate (hook/ too)
+   scripts/ci.sh                      # fmt, clippy, tests, wasm build, for every crate (intake/ too)
    mesher install target/wasm32-wasip2/release/my_crm.wasm
    mesher my-crm tools                # its tools
    mesher my-crm tools greet -b '{"name":"Ada"}'
@@ -70,7 +70,7 @@ never released or listed in the catalog.
    dependency has a licence [`deny.toml`](deny.toml) allows; the *Licence
    review* workflow runs it too. `scripts/ci.sh catalog` checks every
    manifest against the catalog's own rules, `icons` and `instructions`
-   included (see [A workflow](#a-workflow)).
+   included (see [A workflow](#a-workflow)), and `intake/intake.json`.
 
 5. **Publish it.** Add the catalog topic once, since "Use this template"
    doesn't copy topics:
@@ -93,68 +93,104 @@ never released or listed in the catalog.
    are cached until 01:00 UTC). Private ones show on Discover › **Private**
    for people whose GitHub account can see them.
 
-You can drop `examples/` and `hook/` once you don't need them:
-`scripts/ci.sh` checks whatever is there.
+You can drop `examples/` and `intake/` (with `mesher-intakes.json`) once you
+don't need them: `scripts/ci.sh` checks whatever is there.
 
-## A hook
+## An intake
 
-[`hook/`](hook) is a hook, `my-hook`, for a deploy service's webhook: it
-checks the `X-Signature-256` HMAC of the body against the registration's
+[`intake/`](intake) is an intake, `my-intake`, for a deploy service's webhook:
+it checks the `X-Signature-256` HMAC of the body against the registration's
 webhook secret, and writes `deploy.succeeded` or `deploy.failed` for the
-environments the registration watches, with a key against duplicates and a
-one-line subject. Each event's payload is the request's body as the service
-sent it, for the tools and workflows the host's routes call to read and
-decide on. Replace the request it reads and the events it writes with your
-service's.
+environments the registration watches, with a key against duplicates. Each
+event's payload is the request's body as the service sent it, for the tools
+and workflows the host's routes call to read and decide on. Replace the
+request it reads and the events it writes with your service's.
 
-A hook is a `wasm32-wasip1` command a host runs for each request, built on
-[`mesher-hook-sdk`](https://docs.rs/mesher-hook-sdk).
+An intake (called a hook before) is a `wasm32-wasip1` command a host runs for
+each request, built on
+[`mesher-intake-sdk`](https://docs.rs/mesher-intake-sdk).
 It has no network, files or environment, 32 MiB of memory and 250 ms:
 
-- `my-hook manifest` prints what it is: its name, version, icon, the inputs
+- `my-intake manifest` prints what it is: its name, version, icon, the inputs
   a registration gives it (at least one required secret, which it must
   check) and the events it writes.
-- `my-hook handle` reads one request on stdin and prints whether it is
+- `my-intake handle` reads one request on stdin and prints whether it is
   genuine and the events it stands for.
 
 `src/lib.rs` holds both as functions, tested on the host; `src/main.rs` is
 the one line that runs them. The format is described in
-[docs/HOOKS.md](https://github.com/meshersh/mesher/blob/main/docs/HOOKS.md).
+[docs/INTAKES.md](https://github.com/meshersh/mesher/blob/main/docs/INTAKES.md).
 
 1. **Name it.** The name is a lowercase letter, then up to 63 lowercase
    letters, digits or `-`; the manifest takes the package's:
 
    ```sh
    name=my-deploys
-   sed -i "s/my-hook/$name/g; s/my_hook/${name//-/_}/g" hook/Cargo.toml hook/src/*.rs hook/tests/*.rs
-   (cd hook && cargo generate-lockfile)
+   sed -i "s/my-intake/$name/g; s/my_intake/${name//-/_}/g" intake/Cargo.toml intake/intake.json intake/src/*.rs intake/tests/*.rs
+   (cd intake && cargo generate-lockfile)
    ```
 
-   Swap `hook/icon.svg` for your service's.
+   Swap `intake/icon.svg` for your service's.
 
 2. **Check it.**
 
    ```sh
-   scripts/ci.sh                      # hook/ is checked with the rest
-   cargo build --release --target wasm32-wasip1 --manifest-path hook/Cargo.toml
+   scripts/ci.sh                      # intake/ is checked with the rest
+   cargo build --release --target wasm32-wasip1 --manifest-path intake/Cargo.toml
    ```
 
-3. **Add it.** Upload `hook/target/wasm32-wasip1/release/my-hook.wasm` in
-   mesher (**Hooks → Modules → Add module**) or AgentRQ, register it with its
-   webhook secret, and give the service the registration's URL.
-
-4. **Publish it.** Bump `version` in `hook/Cargo.toml` and push a
-   `hook-v<version>` tag: `.github/workflows/release.yml` tests and builds
-   the hook, checks the tag against the version, and creates a release with
-   `<name>.wasm`.
+   Run it once with a request on stdin (needs
+   [wasmtime](https://wasmtime.dev)). `body` is the webhook's body in base64:
 
    ```sh
-   git tag hook-v0.1.0 && git push origin hook-v0.1.0
+   body='{"id":"d-42","status":"failed","environment":"production"}'
+   signature=$(printf %s "$body" | openssl dgst -sha256 -hmac s3cret -r | cut -d' ' -f1)
+   printf '{"abiVersion":1,"registrationId":"r1","request":{"method":"POST","path":"/","headers":{"x-signature-256":["sha256=%s"]},"body":"%s"},"inputs":{"webhookSecret":"s3cret"},"now":"2027-01-01T00:00:00Z"}' \
+     "$signature" "$(printf %s "$body" | base64 | tr -d '\n')" |
+     wasmtime intake/target/wasm32-wasip1/release/my-deploys.wasm handle
    ```
 
-For real hooks (GitHub, Jira and Sentry), see
-[meshersh/mesher-hooks](https://github.com/meshersh/mesher-hooks); the
-`generic` hook mesher has built in is in
+3. **Add it.** Upload `intake/target/wasm32-wasip1/release/my-deploys.wasm` in
+   mesher (**Intakes → Modules → Add module**) or AgentRQ, register it with its
+   webhook secret, and give the service the registration's URL.
+
+4. **Publish it.** The intakes catalog reads two files:
+
+   - `mesher-intakes.json` at the root lists each intake's `intake.json`.
+   - [`intake/intake.json`](intake/intake.json) is what the intake prints for
+     `manifest`, with `icon` naming the file next to it, plus the `group` and
+     `category` to file it under (one slug each from the
+     [table](https://github.com/meshersh/mesher/blob/main/docs/manifest.md#groups-and-categories)).
+     Keep it in step with `manifest()` in `src/lib.rs`: a test compares them.
+
+   Add the catalog topic once:
+
+   ```sh
+   gh repo edit --add-topic mesher-intake
+   ```
+
+   Then bump `version` in both `intake/Cargo.toml` and `intake/intake.json`,
+   and push an `intake-v<version>` tag:
+
+   ```sh
+   git tag intake-v0.1.0 && git push origin intake-v0.1.0
+   ```
+
+   `.github/workflows/release.yml` tests and builds the intake, checks the tag
+   against the version, and creates the release the catalog installs from:
+   `<name>-v<version>` (here `my-deploys-v0.1.0`), with `<name>.wasm` and
+   `<name>.wasm.sha256`. Give the intake a name no connector in the
+   repository has, so their releases don't clash. The catalog is rebuilt every
+   day at 00:00 UTC, from public repositories with a licence it accepts.
+
+   A mesher server from before hooks were renamed to intakes lists only
+   intakes whose manifest file is named `hook.json`. To reach those servers
+   too, rename `intake/intake.json` to `intake/hook.json`, and change the name
+   in `mesher-intakes.json` and `intake/src/tests.rs`; newer servers read both.
+
+For real intakes (GitHub, Jira and Sentry), see
+[meshersh/mesher-intakes](https://github.com/meshersh/mesher-intakes); the
+`generic` intake mesher has built in is in
 [meshersh/mesher-sdks](https://github.com/meshersh/mesher-sdks/tree/main/hooks/generic).
 
 ## Examples
@@ -202,7 +238,7 @@ functions plus a `workflow` block in `manifest.json`. Its parts:
   belong to connectors.
 - **Package:** [`workflow.json`](examples/workflow/workflow.json) sits next
   to the manifest and tells an import what to set up: the connectors to
-  install (`time` is built in, so it lists none), the hooks and schedules
+  install (`time` is built in, so it lists none), the intakes and schedules
   that start the workflow, a `settingsExample`, and example inputs in
   [`examples/`](examples/workflow/examples). It needs a
   [`README.md`](examples/workflow/README.md) and an

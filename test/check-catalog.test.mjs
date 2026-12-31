@@ -56,6 +56,42 @@ test('a root manifest is checked too', async () => {
   assert.match(problems[0], /^manifest\.json: "manifestVersion" must be 1/)
 })
 
+/** A new root whose index lists one intake, `change` applied to its intake.json. */
+function intakeRoot(name, change) {
+  const dir = join(scratch, name)
+  mkdirSync(join(dir, 'intake'), { recursive: true })
+  writeFileSync(join(dir, 'mesher-intakes.json'), '{"manifestVersion":1,"intakes":[{"manifest":"intake/intake.json"}]}')
+  cpSync(join(root, 'examples', 'workflow', 'icon.svg'), join(dir, 'intake', 'icon.svg'))
+  const intake = {
+    abiVersion: 1,
+    name: 'deploys',
+    version: '1.2.0',
+    group: 'software',
+    category: 'developer-tools',
+    icon: 'icon.svg',
+    inputs: [{ name: 'secret', type: 'string', secret: true, required: true }],
+    events: [{ name: 'deploy' }],
+  }
+  writeFileSync(join(dir, 'intake', 'intake.json'), JSON.stringify(change(intake)))
+  return dir
+}
+
+test('an intake the catalog would leave out, or list without its setup, is a problem', async () => {
+  const check = (name, change) => checkCatalog(intakeRoot(name, change), { connectorsDir })
+  assert.deepEqual(await check('intake', (intake) => intake), [])
+  assert.match((await check('intake-group', ({ group, ...rest }) => rest)).join(), /^intake\/intake\.json: .*group/)
+  assert.match((await check('intake-icon', (intake) => ({ ...intake, icon: 'none.svg' }))).join(), /its icon intake\/none\.svg is not in deploys-v1\.2\.0/)
+  assert.match((await check('intake-setup', (intake) => ({ ...intake, setup: {} }))).join(), /setup: .*listed without it/)
+})
+
+test('an intakes index that lists nothing, or a file that is not there, is a problem', async () => {
+  const dir = intakeRoot('intake-index', (intake) => intake)
+  rmSync(join(dir, 'intake', 'intake.json'))
+  assert.deepEqual(await checkCatalog(dir, { connectorsDir }), ['No intake/intake.json in this repository.'])
+  writeFileSync(join(dir, 'mesher-intakes.json'), '{"manifestVersion":1,"intakes":[]}')
+  assert.match((await checkCatalog(dir, { connectorsDir })).join(), /^mesher-intakes\.json: "intakes" lists each intake/)
+})
+
 test('filesNamed finds the root and examples/*, in order, and nothing else', () => {
   const dir = join(scratch, 'files')
   mkdirSync(join(dir, 'examples', 'b'), { recursive: true })

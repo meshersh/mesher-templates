@@ -22,14 +22,14 @@
 //! `workflow.settings` is their JSON Schema; the host keeps one object per
 //! profile, checks it against the schema when it is saved, and gives every
 //! run a snapshot of it, defaults applied, as `step.run.settings`, whatever
-//! started the run (by hand, a schedule or a hook). Read them whole with
+//! started the run (by hand, a schedule or an intake). Read them whole with
 //! `step.settings_as::<T>()` or one at a time with
 //! `step.setting_at::<T>("/timeZone")`; both fail with the JSON pointer of
 //! what is missing or does not fit. Credentials never go in settings: they
 //! belong to connectors.
 //!
 //! **`workflow.json`**, next to `manifest.json`, is the package an import
-//! reads: the connectors to install, the hooks and schedules that start the
+//! reads: the connectors to install, the intakes and schedules that start the
 //! workflow, a settings example and example inputs (`examples/`). The tests
 //! below check it with the same rules mesher's import runs.
 

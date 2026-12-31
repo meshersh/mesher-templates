@@ -1,10 +1,10 @@
-//! The hook as a host runs it: a command answering on stdout.
+//! The intake as a host runs it: a command answering on stdout.
 
 use std::process::Command;
 
 #[test]
 fn answers_manifest_on_stdout() {
-    let output = Command::new(env!("CARGO_BIN_EXE_my-hook"))
+    let output = Command::new(env!("CARGO_BIN_EXE_my-intake"))
         .arg("manifest")
         .output()
         .unwrap();

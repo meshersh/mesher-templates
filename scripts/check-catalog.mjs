@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Checks the templates against the mesher-connectors catalog builders, which
-// list a connector or a workflow only when it passes their rules:
+// list a connector, a workflow or an intake only when it passes their rules:
 //
 //   node scripts/check-catalog.mjs [--connectors <mesher-connectors checkout>]
 //
@@ -17,8 +17,12 @@
 //   (scripts/build-workflows-catalog.mjs), as if its directory were the root
 //   of a workflows repository with a `<name>-v<manifest version>` release:
 //   the package rules, its manifest (parseManifest again, then the workflow
-//   rules), readme, icon, examples, and the connectors and hooks it names
+//   rules), readme, icon, examples, and the connectors and intakes it names
 //   against the builder's catalog.json and hooks-catalog.json.
+// - Every intake that mesher-intakes.json lists goes through the intakes
+//   catalog builder's `readHook` (scripts/build-hooks-catalog.mjs), with a
+//   `<name>-v<version>` release: its intake.json and icon. A `setup` the
+//   catalog would leave out is a problem too.
 //
 // Prints each problem and exits 1 if there is any.
 
@@ -96,6 +100,19 @@ export async function checkCatalog(root, { connectorsDir }) {
     const manifest = JSON.parse(readFileSync(join(dir, pkg.manifest), 'utf8'))
     const read = await builder.readWorkflow(REPO, 'workflow.json', localFetchers(dir, pkg.name, manifest.version), catalogs)
     if (!read.ok) for (const found of read.violations) problems.push(`${relative(root, file)}: ${describeViolation(found)}`)
+  }
+  const index = join(root, 'mesher-intakes.json')
+  if (existsSync(index)) {
+    const { parseHookFile, parseHookIndex } = await load('hook-rules.mjs')
+    const { readHook } = await load('build-hooks-catalog.mjs')
+    const listed = parseHookIndex(readFileSync(index, 'utf8'), { file: 'mesher-intakes.json' })
+    if (!listed.ok) problems.push(listed.reason)
+    for (const path of listed.hooks ?? []) {
+      const file = join(root, path)
+      const parsed = parseHookFile(existsSync(file) ? readFileSync(file, 'utf8') : null, { path })
+      const read = parsed.ok ? await readHook(REPO, path, localFetchers(root, parsed.hook.name, parsed.hook.version)) : parsed
+      problems.push(...(read.ok ? read.warnings : [read.reason]))
+    }
   }
   return problems
 }

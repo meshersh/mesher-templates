@@ -1,7 +1,7 @@
 name: Licence review
 
 # Every dependency of every crate here (the connector at the root, examples/*
-# and hook/) must carry a licence deny.toml allows: permissive licences that
+# and intake/) must carry a licence deny.toml allows: permissive licences that
 # can ship inside Apache-2.0 code. `cargo deny check licenses` checks the whole
 # of each Cargo.lock: run it locally with scripts/ci.sh licenses. Licences
 # only: vulnerabilities are Dependabot's job. The weekly run checks main again

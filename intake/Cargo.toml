@@ -1,21 +1,21 @@
 [package]
-name = "my-hook" # the hook's name: a lowercase letter, then up to 63 lowercase letters, digits or -
+name = "my-intake" # the intake's name: a lowercase letter, then up to 63 lowercase letters, digits or -
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
 
 [dependencies]
-mesher-hook-sdk = "0.2"
+mesher-intake-sdk = "0.9.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
-# The command a host runs: `my-hook manifest` and `my-hook handle`.
+# The command a host runs: `my-intake manifest` and `my-intake handle`.
 [[bin]]
-name = "my-hook"
+name = "my-intake"
 path = "src/main.rs"
 
-# A hook has 32 MiB and 250 ms per request: small and fast.
+# An intake has 32 MiB and 250 ms per request: small and fast.
 [profile.release]
 opt-level = "s"
 lto = true

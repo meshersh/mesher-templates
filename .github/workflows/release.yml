@@ -3,9 +3,10 @@ name: Release
 # Push <name>-v<version>, from manifest.json's name and version
 # (my-connector-v0.1.0), to publish the connector at the repository root: the
 # release carries <name>.wasm, the asset the catalog installs from the
-# connector's newest such release. Push hook-v0.1.0 (hook/Cargo.toml's
-# version) to publish the hook under hook/ as <name>.wasm instead. examples/
-# are never released.
+# connector's newest such release. Push intake-v0.1.0 (intake/Cargo.toml's
+# version) to publish the intake under intake/ instead: its release is
+# <name>-v<version>, with <name>.wasm and <name>.wasm.sha256, what the intakes
+# catalog looks for. examples/ are never released.
 on:
   push:
     tags: ["*-v*"]
@@ -18,7 +19,7 @@ env:
 
 jobs:
   release:
-    if: ${{ !startsWith(github.ref_name, 'hook-v') }}
+    if: ${{ !startsWith(github.ref_name, 'intake-v') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -44,19 +45,20 @@ jobs:
             *) echo "::warning::Released, but Discover lists this repository only with the mesher-connector topic: gh repo edit --add-topic mesher-connector" ;;
           esac
 
-  hook:
-    if: startsWith(github.ref_name, 'hook-v')
+  intake:
+    if: startsWith(github.ref_name, 'intake-v')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install
       - name: Test on the host
-        run: cargo test --locked --manifest-path hook/Cargo.toml
+        run: cargo test --locked --manifest-path intake/Cargo.toml
       - name: Build the command
-        run: cargo build --locked --release --target wasm32-wasip1 --manifest-path hook/Cargo.toml
+        run: cargo build --locked --release --target wasm32-wasip1 --manifest-path intake/Cargo.toml
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          asset=$(scripts/release-hook.sh "$GITHUB_REF_NAME")
-          gh release create "$GITHUB_REF_NAME" "$asset" --title "$GITHUB_REF_NAME" --generate-notes
+          asset=$(scripts/release-intake.sh "$GITHUB_REF_NAME")
+          tag="$(basename "$asset" .wasm)-${GITHUB_REF_NAME#intake-}"
+          gh release create "$tag" "$asset" "$asset.sha256" --target "$GITHUB_SHA" --title "$tag" --generate-notes

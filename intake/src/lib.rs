@@ -1,15 +1,15 @@
-//! A starting point for a hook: it takes a deploy service's webhook,
+//! A starting point for an intake: it takes a deploy service's webhook,
 //! checks its signature, and writes `deploy.succeeded` or `deploy.failed`
 //! for the environments a registration watches. Each event's payload is the
 //! request's body as the service sent it: the tools and workflows a host's
 //! routes call read it and decide what to do. Rename it, then replace the
 //! request it reads and the events it writes with your service's.
 //!
-//! A host (mesher.sh or AgentRQ) runs the hook for each request to the
+//! A host (mesher.sh or AgentRQ) runs the intake for each request to the
 //! registration's URL. It has no network, files or environment, 32 MiB of
 //! memory and 250 ms: it only checks the request and says what it means.
 
-use mesher_hook_sdk::{
+use mesher_intake_sdk::{
     EventOut, HandleInput, Input, InputType, Manifest, Output, svg_icon, valid_hmac_sha256,
 };
 use serde::Deserialize;
@@ -19,14 +19,14 @@ use serde_json::Value;
 /// of the body under the webhook secret>`, as GitHub does.
 const SIGNATURE: &str = "x-signature-256";
 
-/// What the hook is: its name, the inputs a registration gives it, and the
-/// events it writes. A host reads it once, when the hook is added.
+/// What the intake is: its name, the inputs a registration gives it, and the
+/// events it writes. A host reads it once, when the intake is added.
 #[must_use]
 pub fn manifest() -> Manifest {
     Manifest::new(env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"))
         .description("Deploys that succeeded or failed. Checks X-Signature-256.")
         .icon(svg_icon(include_str!("../icon.svg")))
-        // Every hook needs at least one required secret, and must check it.
+        // Every intake needs at least one required secret, and must check it.
         .input(
             Input::string("webhookSecret", "Webhook secret")
                 .secret()
@@ -44,14 +44,13 @@ pub fn manifest() -> Manifest {
         .event("deploy.failed", "A deploy failed")
 }
 
-/// The fields of a deploy service's request body the hook reads: only
-/// what it checks, filters on or names the event by. The payload is the
+/// The fields of a deploy service's request body the intake reads: only
+/// what it checks or filters on. The payload is the
 /// whole body.
 #[derive(Debug, Deserialize)]
 struct Deploy {
     id: String,
     status: String,
-    service: String,
     environment: String,
 }
 
@@ -78,20 +77,15 @@ pub fn handle(input: &HandleInput) -> Output {
     if !environments.is_empty() && !environments.contains(&deploy.environment.as_str()) {
         return Output::ignore(format!("{} is not watched", deploy.environment));
     }
-    let (name, verb) = match deploy.status.as_str() {
-        "succeeded" => ("deploy.succeeded", "deployed"),
-        "failed" => ("deploy.failed", "failed to deploy"),
+    let name = match deploy.status.as_str() {
+        "succeeded" => "deploy.succeeded",
+        "failed" => "deploy.failed",
         other => return Output::ignore(format!("a deploy that is {other}")),
     };
     // The body as the service sent it.
     let event = EventOut::new(name, body)
         // The same deploy sent twice fires once.
-        .dedup_key(&deploy.id)
-        // One line that names it, such as a task's title.
-        .subject(&format!(
-            "{} {verb} to {}",
-            deploy.service, deploy.environment
-        ));
+        .dedup_key(&deploy.id);
     Output::accept(vec![event])
 }
 
