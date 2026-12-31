@@ -1,0 +1,17 @@
+{
+  "abiVersion": 1,
+  "name": "my-intake",
+  "version": "0.1.0",
+  "description": "Deploys that succeeded or failed. Checks X-Signature-256.",
+  "group": "software",
+  "category": "developer-tools",
+  "icon": "icon.svg",
+  "inputs": [
+    { "name": "webhookSecret", "label": "Webhook secret", "type": "string", "secret": true, "required": true },
+    { "name": "environments", "label": "Environments to watch (empty is all)", "placeholder": "production, staging", "type": "array", "items": "string" }
+  ],
+  "events": [
+    { "name": "deploy.succeeded", "description": "A deploy finished" },
+    { "name": "deploy.failed", "description": "A deploy failed" }
+  ]
+}

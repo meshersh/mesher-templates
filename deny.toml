@@ -1,5 +1,5 @@
 # cargo deny check licenses, for the connector at the root, every crate under
-# examples/ and the hook under hook/. Run locally with scripts/ci.sh licenses;
+# examples/ and the intake under intake/. Run locally with scripts/ci.sh licenses;
 # .github/workflows/license-review.yml runs the same check.
 
 [graph]

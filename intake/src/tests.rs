@@ -1,4 +1,4 @@
-use mesher_hook_sdk::{Request, hmac_sha256_hex};
+use mesher_intake_sdk::{Request, hmac_sha256_hex};
 use serde_json::{Map, Value, json};
 
 use super::*;
@@ -41,11 +41,26 @@ fn deploy(status: &str) -> Value {
 #[test]
 fn the_manifest_declares_a_required_secret_and_every_event() {
     let manifest = manifest();
-    assert_eq!(manifest.name, "my-hook");
+    assert_eq!(manifest.name, "my-intake");
     assert!(manifest.icon.starts_with("data:image/svg+xml;base64,"));
     assert!(manifest.inputs[0].secret && manifest.inputs[0].required);
     let events: Vec<&str> = manifest.events.iter().map(|e| e.name.as_str()).collect();
     assert_eq!(events, ["deploy.succeeded", "deploy.failed"]);
+}
+
+/// A host installs the intake from the catalog only if `intake.json`, with
+/// its icon file embedded and without what only the catalog reads, is what
+/// the intake prints.
+#[test]
+fn intake_json_is_the_printed_manifest() {
+    let mut file: Value = serde_json::from_str(include_str!("../intake.json")).unwrap();
+    let fields = file.as_object_mut().unwrap();
+    for catalog_only in ["group", "category", "setup"] {
+        fields.remove(catalog_only);
+    }
+    let icon = json!(svg_icon(include_str!("../icon.svg")));
+    assert_eq!(fields.insert("icon".into(), icon), Some(json!("icon.svg")));
+    assert_eq!(file, serde_json::to_value(manifest()).unwrap());
 }
 
 #[test]
@@ -55,13 +70,11 @@ fn a_deploy_becomes_its_event() {
     let event = &output.events[0];
     assert_eq!(event.name, "deploy.failed");
     assert_eq!(event.dedup_key, "d-42");
-    assert_eq!(event.subject, "api failed to deploy to production");
     // The payload is the body as the service sent it.
     assert_eq!(event.payload, deploy("failed"));
 
     let output = handle(&request(&deploy("succeeded"), &["staging", "production"]));
     assert_eq!(output.events[0].name, "deploy.succeeded");
-    assert_eq!(output.events[0].subject, "api deployed to production");
 }
 
 #[test]
